@@ -17,30 +17,33 @@ import Ubicaciones from "../components/Ubicaciones.astro";
 import Galeria from "../components/Galeria.astro";
 import Album from "../components/Album.astro";
 import Weather from "../components/Weather.astro";
+import Ramita from "../components/Ramita.astro";
 ---
 
 <Layout active="inicio">
   <Intro slot="overlay" />
   <Hero />
+  <Ramita lado="der" tipo="eucalipto" top={28} alto={150} />
   <Blessing />
   <section id="contador" class="landing-section"><Countdown /></section>
   <section id="confirmacion" class="landing-section"><Rsvp /></section>
   <FotoBanda src="/galeria/jc-09.jpg" alt="Jimena y Cristian abrazados frente al escenario" frase="Nuestro gran día" />
   <section id="detalles" class="landing-section">
+    <Ramita lado="izq" tipo="laurel" />
     <Detalles />
     <Itinerario />
     <Ubicaciones />
   </section>
   <section id="pase" class="landing-section"><TuInvitacion /></section>
   <FotoBanda src="/galeria/jc-13.jpg" alt="Jimena y Cristian sonriendo juntos" posicion="center 25%" />
-  <section id="informacion" class="landing-section"><InformacionImportante /></section>
+  <section id="informacion" class="landing-section"><Ramita lado="der" tipo="eucalipto" /><InformacionImportante /></section>
   <section id="regalos" class="landing-section"><Regalos /></section>
   <section id="galeria" class="landing-section"><Galeria /></section>
   <FotoBanda src="/galeria/jc-19.jpg" alt="Jimena y Cristian abrazados en la calle" posicion="center 30%" />
   <section id="clima" class="landing-section"><Weather /></section>
-  <section id="musica" class="landing-section"><Musica /></section>
+  <section id="musica" class="landing-section"><Ramita lado="izq" tipo="laurel" /><Musica /></section>
   <section id="contacto" class="landing-section"><Contacto /></section>
   <FotoBanda src="/galeria/jc-20.jpg" alt="Jimena y Cristian juntos bajo los árboles" posicion="center 40%" />
-  <section id="seccion-album" class="landing-section"><Album /></section>
+  <section id="seccion-album" class="landing-section"><Ramita lado="der" tipo="eucalipto" top={4} alto={112} /><Album /></section>
   <div style="height:10px"></div>
 </Layout>

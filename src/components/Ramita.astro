@@ -1,0 +1,179 @@
+---
+// Ramita verde salvia que asoma desde el borde de la invitación. No ocupa espacio en el
+// flujo (alto 0): se coloca al inicio de una sección y queda junto a su título.
+// La geometría se calcula aquí para que el SVG sea fijo y ligero (sin imágenes).
+interface Props {
+  lado?: "izq" | "der";
+  tipo?: "laurel" | "eucalipto";
+  top?: number; // px desde el inicio de la sección
+  alto?: number; // alto de la ramita en px
+}
+const { lado = "izq", tipo = "laurel", top = 6, alto = 132 } = Astro.props;
+
+type P = [number, number];
+const W = 110;
+const H = 190;
+// Tallo: curva que nace abajo a la izquierda (fuera del borde) y sube hacia la derecha.
+const tallo: [P, P, P, P] = tipo === "laurel"
+  ? [[-4, 186], [30, 150], [46, 80], [96, 14]]
+  : [[-4, 180], [40, 160], [38, 70], [90, 20]];
+
+const at = (t: number): P => {
+  const u = 1 - t;
+  const [a, b, c, d] = tallo;
+  return [
+    u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0],
+    u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1],
+  ];
+};
+const angulo = (t: number) => {
+  const [x1, y1] = at(Math.max(0, t - 0.01));
+  const [x2, y2] = at(Math.min(1, t + 0.01));
+  return (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+};
+
+// Tonos de la paleta salvia (más claros y más oscuros que --color-sage) para dar volumen.
+const tonos = ["#8f9b7d", "#a9b298", "#77836a", "#b9c1a8", "#849072"];
+const ancho = tipo === "laurel" ? 0.3 : 0.62;
+const largoBase = tipo === "laurel" ? 34 : 24;
+const pasos = tipo === "laurel"
+  ? [0.14, 0.24, 0.34, 0.44, 0.54, 0.63, 0.72, 0.8, 0.88]
+  : [0.12, 0.22, 0.32, 0.42, 0.52, 0.61, 0.7, 0.79, 0.87];
+
+const hojas = pasos.map((t, i) => {
+  const [x, y] = at(t);
+  const lado = i % 2 === 0 ? -1 : 1;
+  const L = largoBase * (1 - 0.42 * t);
+  const w = L * ancho;
+  const giro = angulo(t) + lado * (tipo === "laurel" ? 40 : 58);
+  return {
+    d: `M0 0C${(L * 0.25).toFixed(1)} ${(-w).toFixed(1)} ${(L * 0.7).toFixed(1)} ${(-w).toFixed(1)} ${L.toFixed(1)} 0C${(L * 0.7).toFixed(1)} ${w.toFixed(1)} ${(L * 0.25).toFixed(1)} ${w.toFixed(1)} 0 0Z`,
+    nervio: `M${(L * 0.1).toFixed(1)} 0L${(L * 0.82).toFixed(1)} 0`,
+    transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${giro.toFixed(1)})`,
+    fill: tonos[i % tonos.length],
+    delay: 120 + i * 70,
+  };
+});
+// Hoja de la punta, siguiendo la dirección del tallo.
+const [px, py] = at(1);
+const Lp = largoBase * 0.62;
+const wp = Lp * ancho;
+hojas.push({
+  d: `M0 0C${(Lp * 0.25).toFixed(1)} ${(-wp).toFixed(1)} ${(Lp * 0.7).toFixed(1)} ${(-wp).toFixed(1)} ${Lp.toFixed(1)} 0C${(Lp * 0.7).toFixed(1)} ${wp.toFixed(1)} ${(Lp * 0.25).toFixed(1)} ${wp.toFixed(1)} 0 0Z`,
+  nervio: `M${(Lp * 0.1).toFixed(1)} 0L${(Lp * 0.82).toFixed(1)} 0`,
+  transform: `translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${angulo(1).toFixed(1)})`,
+  fill: tonos[1],
+  delay: 120 + pasos.length * 70,
+});
+
+const d = `M${tallo[0].join(" ")}C${tallo[1].join(" ")} ${tallo[2].join(" ")} ${tallo[3].join(" ")}`;
+const anchoPx = Math.round((alto * W) / H);
+---
+
+<div class="ramita-ancla" aria-hidden="true">
+  <div
+    class={`ramita ramita-${lado}`}
+    data-ramita
+    style={`top:${top}px;width:${anchoPx}px;height:${alto}px`}
+  >
+    <svg viewBox={`0 0 ${W} ${H}`} fill="none">
+      <path class="ramita-tallo" d={d} stroke="#77836a" stroke-width="1.3" stroke-linecap="round" />
+      {hojas.map((h) => (
+        <g transform={h.transform}>
+          <g class="ramita-hoja" style={`--d:${h.delay}ms`}>
+            <path d={h.d} fill={h.fill} />
+            <path d={h.nervio} stroke="#e8ecdf" stroke-width="0.6" stroke-linecap="round" opacity="0.55" />
+          </g>
+        </g>
+      ))}
+    </svg>
+  </div>
+</div>
+
+<style>
+  /* Ancla de alto 0: no mueve nada del diseño existente. */
+  .ramita-ancla {
+    position: relative;
+    height: 0;
+    pointer-events: none;
+  }
+  .ramita {
+    position: absolute;
+    opacity: 0.9;
+  }
+  .ramita-izq {
+    left: -10px;
+  }
+  .ramita-der {
+    right: -10px;
+    transform: scaleX(-1);
+  }
+  .ramita svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    transform-origin: 0% 100%;
+    animation: ramitaVaiven 7s ease-in-out infinite;
+  }
+  /* Al entrar en pantalla: el tallo se dibuja y las hojas brotan una tras otra. */
+  .ramita-tallo {
+    stroke-dasharray: 260;
+    stroke-dashoffset: 260;
+    transition: stroke-dashoffset 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ramita-hoja {
+    transform: scale(0);
+    transform-box: fill-box;
+    transform-origin: 0% 50%;
+    transition: transform 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) var(--d);
+  }
+  .ramita.is-visible .ramita-tallo {
+    stroke-dashoffset: 0;
+  }
+  .ramita.is-visible .ramita-hoja {
+    transform: none;
+  }
+  @keyframes ramitaVaiven {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(2deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ramita svg {
+      animation: none;
+    }
+    .ramita-tallo {
+      stroke-dashoffset: 0;
+      transition: none;
+    }
+    .ramita-hoja {
+      transform: none;
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // Un solo observador para todas las ramitas de la página.
+  const ramitas = document.querySelectorAll<HTMLElement>("[data-ramita]");
+  if (!("IntersectionObserver" in window)) {
+    ramitas.forEach((r) => r.classList.add("is-visible"));
+  } else if (!(window as any).__ramitas) {
+    (window as any).__ramitas = true;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          e.target.classList.add("is-visible");
+          obs.unobserve(e.target);
+        });
+      },
+      { threshold: 0.35 },
+    );
+    ramitas.forEach((r) => obs.observe(r));
+  }
+</script>
